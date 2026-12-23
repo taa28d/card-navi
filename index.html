@@ -81,10 +81,11 @@ html.bars-themed .navfade {
   background: linear-gradient(0deg, rgb(var(--bar-rgb)) 0%, rgba(var(--bar-rgb), .9) 16%, rgba(var(--bar-rgb), .66) 38%, rgba(var(--bar-rgb), .34) 64%, rgba(var(--bar-rgb), .1) 86%, rgba(var(--bar-rgb), 0) 100%);
 }
 html.bars-themed .sheet::after {
-  content: ""; position: absolute; inset: auto 0 0; height: 28px; pointer-events: none;
+  content: ""; position: absolute; inset: auto 0 var(--sheet-under); height: 28px; pointer-events: none;
   background: linear-gradient(0deg, rgb(var(--bar-rgb)), rgba(var(--bar-rgb), 0));
 }
-@media (prefers-reduced-motion: reduce) { .bg i { animation: none; } * { transition: none !important; } }
+/* 動きを減らす設定：動く背景は止め、位置や大きさの変化はなくす。色や透明度が少しずつ変わるのは残す */
+@media (prefers-reduced-motion: reduce) { .bg i { animation: none; } * { transition-property: opacity, background-color, color, border-color !important; } }
 
 /* Liquid Glass の共通面 */
 .glass {
@@ -125,8 +126,15 @@ html.bars-themed .sheet::after {
 .head h1 { font-size: 34px; letter-spacing: -.02em; margin: 0; font-weight: 800; }
 .head p { margin: 4px 0 0; color: var(--sub); font-size: 13px; }
 .round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; line-height: 1; flex: none; }
-.round:active, .pill:active, .row:active { transform: scale(.96); }
-.round, .pill, .row { transition: transform .15s ease; }
+/* 押した瞬間に反応する（iPhone は document の touchstart を JS で受けて :active を効かせる）。
+   ボタンは少し縮め、一覧の行は iPhone の表と同じく背景を明るくする。離したら元に戻る */
+button, [data-store] { touch-action: manipulation; }
+.round:active, .pill:active { transform: scale(.96); }
+.round, .pill { transition: transform .15s ease; }
+.row { transition: background-color .3s ease; }
+.row:active { background-color: rgba(160,188,255,.12); transition: none; }
+.chipb, .star, .tabs button { transition: transform .15s ease; }
+.chipb:active, .star:active, .tabs button:active { transform: scale(.92); }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .sync { margin: -8px 4px 14px; font-size: 12px; line-height: 1.6; color: var(--sub); }
 
@@ -169,10 +177,12 @@ html.bars-themed .sheet::after {
 
 /* Wallet風の重なり。長押しして上下に動かすと並べ替えられる */
 .stack { padding-bottom: 10px; -webkit-user-select: none; user-select: none; }
-.stack .card { -webkit-touch-callout: none; }
+.stack .card { -webkit-touch-callout: none; transition: transform .15s ease, box-shadow .3s ease; }
+.stack .card:active { transform: scale(.985); }
 .stack .card + .card { margin-top: calc(-63.05% + 62px); }
 .stack.sorting .card { transition: transform .22s cubic-bezier(.2,.8,.2,1); }
-.stack .card.lift { transition: none; z-index: 30; box-shadow: 0 26px 54px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.3); }
+/* 持ち上げたカードと、置いたあと元の場所へ戻るあいだのカード。動きは JS のばねで付ける */
+.stack .card.lift { transition: box-shadow .3s ease; z-index: 30; box-shadow: 0 26px 54px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.3); }
 
 .empty { border-radius: var(--r); padding: 34px 22px; text-align: center; }
 .empty b { display: block; font-size: 18px; margin-bottom: 8px; }
@@ -218,7 +228,7 @@ html.bars-themed .sheet::after {
 .tabs::before { /* 選択中のタブを示すガラスの粒 */
   content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 99px;
   background: rgba(170,195,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 10px rgba(0,0,0,.3);
-  transition: transform .35s cubic-bezier(.3,1.4,.5,1);
+  transition: transform .32s cubic-bezier(.25,1,.35,1);   /* タップで動くだけなので、行き過ぎて戻る動きは付けない */
 }
 .tabs[data-tab="shops"]::before { transform: translateX(100%); }
 .tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--sub); }
@@ -226,22 +236,27 @@ html.bars-themed .sheet::after {
 .tabs svg { width: 24px; height: 24px; }
 
 /* 下から出るシート */
-.scrim { position: fixed; inset: 0; background: rgba(1,3,10,.62); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 10; }
+/* シートの位置と幕の濃さは JS のばねで動かす（指で下げて閉じられる。動いている途中でもつかめる） */
+.scrim { position: fixed; inset: 0; background: rgba(1,3,10,.62); opacity: 0; pointer-events: none; z-index: 10; }
+body.open .scrim { pointer-events: auto; }
 .sheet {
-  position: fixed; left: 50%; bottom: 0; width: 100%; max-height: 90%; z-index: 11; display: flex; flex-direction: column;
-  transform: translate(-50%, 105%); transition: transform .42s cubic-bezier(.2,.9,.25,1);
+  /* 上へ引っぱったときに下があかないよう、画面の下に 64px はみ出させておく */
+  --sheet-under: 64px;
+  position: fixed; left: 50%; bottom: calc(-1 * var(--sheet-under)); padding-bottom: var(--sheet-under);
+  width: 100%; max-height: calc(90% + var(--sheet-under)); z-index: 11; display: flex; flex-direction: column;
+  transform: translate(-50%, 105%); visibility: hidden;
   border-radius: 32px 32px 0 0; border-bottom: 0; background: linear-gradient(160deg, rgba(24,38,88,.86), rgba(7,12,32,.92));
 }
-body.open .scrim { opacity: 1; pointer-events: auto; }
-body.open .sheet { transform: translate(-50%, 0); }
+.sheet.shown { visibility: visible; }
+.sheet .grab { position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 99px; background: rgba(200,215,255,.3); }
 /* スマホでは画面の幅いっぱいに出し（スクロールバーが画面の端に来る）、中身は一覧と同じ幅480pxの列に収める。
    広い画面では幅480pxのシートを真ん中に出す */
 @media (min-width: 640px) { .sheet { width: 480px; } }
-.sheet .bar { flex: none; display: flex; align-items: center; gap: 10px; padding-block: 14px 10px;
+.sheet .bar { flex: none; display: flex; align-items: center; gap: 10px; padding-block: 18px 10px;
   padding-left: max(22px, var(--sa-left), calc(50% - 218px)); padding-right: max(16px, var(--sa-right), calc(50% - 224px)); }
 .sheet .bar h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 800; min-width: 0; }
 .sheet .bar .round { width: 36px; height: 36px; font-size: 18px; background: rgba(140,170,255,.16); }
-.sheet .body { overflow-y: auto; padding-block: 4px calc(var(--home) + 26px);
+.sheet .body { overflow-y: auto; overscroll-behavior: contain; padding-block: 4px calc(var(--home) + 26px);
   padding-left: max(var(--gut-l), calc(50% - 222px)); padding-right: max(var(--gut-r), calc(50% - 222px)); }
 
 /* お店ごとの結果 */
@@ -280,11 +295,12 @@ body.open .sheet { transform: translate(-50%, 0); }
 .tg + .tg { border-top: 1px solid var(--line); }
 .tg span { flex: 1; font-size: 14px; line-height: 1.5; }
 .tg i { width: 46px; height: 28px; border-radius: 99px; background: rgba(160,188,255,.22); position: relative; flex: none; transition: background .2s; }
-.tg i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.tg i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .28s cubic-bezier(.3,.8,.3,1); }
 .tg[aria-checked="true"] i { background: var(--accent); }
 .tg[aria-checked="true"] i::after { transform: translateX(18px); }
 
-.pick .tick { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(190,205,255,.4); display: grid; place-items: center; font-size: 15px; flex: none; color: transparent; }
+.pick .tick { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(190,205,255,.4); display: grid; place-items: center; font-size: 15px; flex: none; color: transparent;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
 .pick.on .tick { background: var(--accent); border-color: var(--accent); color: #2a1c00; font-weight: 900; }
 .form label { display: block; font-size: 13px; font-weight: 700; color: var(--sub); margin: 16px 4px 8px; }
 .form input[type=text], .form input[type=number], .inp { width: 100%; height: 50px; border-radius: 16px; padding: 0 16px; font-size: 16px; background: rgba(140,170,255,.1); border: 1px solid var(--edge); outline: 0; }
@@ -294,6 +310,32 @@ body.open .sheet { transform: translate(-50%, 0); }
 .cols button.on { border-color: #fff; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .err { color: #ffb0b0; font-size: 13px; margin: 10px 4px 0; min-height: 1em; }
+
+/* 操作のあとに下に出る知らせ。カードを外したときは「元に戻す」を付ける */
+.toast {
+  position: fixed; left: 50%; bottom: calc(max(14px, var(--home) - 4px) + 76px); z-index: 9;
+  display: flex; align-items: center; gap: 4px; max-width: calc(100% - 32px); padding: 6px 6px 6px 18px; border-radius: 99px;
+  background: rgba(16,26,60,.9); font-size: 14px; font-weight: 600;
+  opacity: 0; transform: translate(-50%, 12px); pointer-events: none; visibility: hidden;
+  transition: opacity .25s ease, transform .3s cubic-bezier(.25,1,.35,1), visibility 0s linear .3s;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; visibility: visible; transition-delay: 0s; }
+.toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast .link { flex: none; }
+@media (min-width: 720px) and (min-height: 500px) { .toast { bottom: calc(20px + var(--home)); } }
+
+/* 透明を減らす設定：ガラスをやめて、すりガラスなしの紺の面にする */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .toast { background: #14204a; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tabs { background: #18265a; }
+  .sheet { background: #0c1533; }
+  .scrim { background: rgba(1,3,10,.8); }
+  .bg i { display: none; }
+}
+/* コントラストを上げる設定：線と小さい文字をはっきりさせる */
+@media (prefers-contrast: more) {
+  :root { --edge: rgba(210,222,255,.6); --line: rgba(210,222,255,.36); --sub: rgba(230,236,255,.88); }
+}
 </style>
 </head>
 <body>
@@ -346,7 +388,9 @@ body.open .sheet { transform: translate(-50%, 0); }
 <div class="navfade" aria-hidden="true"></div>
 <div id="saProbe" aria-hidden="true"></div>
 <div class="scrim" id="scrim"></div>
+<div class="toast glass" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button class="link" data-undo>元に戻す</button></div>
 <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab" aria-hidden="true"></div>
   <div class="bar"><h2 id="sheetTitle"></h2><span id="sheetAct"></span><button class="round" id="closeBtn" aria-label="閉じる">✕</button></div>
   <div class="body" id="sheetBody"></div>
 </section>
@@ -361,6 +405,43 @@ const pct = n => String(Math.round(n * 100) / 100);
 const jpDate = iso => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 let clock = () => new Date();   // 日付や時間帯で変わる還元率の判定に使う「いま」
+
+// ---- 動き：Apple の「Designing Fluid Interfaces」の考え方 ----
+// ばねは damping（1 で行き過ぎなし、小さいほど弾む）と response（目標に近づく速さ、秒）で決める。
+// 長さを決めず、いまの位置と速さから動き出すので、動いている途中でつかんでも、向きを変えても途切れない
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function springStep(s, to, dt, damping, response) {   // s = { x: 位置, v: 速さ } を dt 秒だけ進める
+  const k = (2 * Math.PI / response) ** 2, c = 4 * Math.PI * damping / response;
+  for (let i = 0, n = Math.ceil(dt / 0.004), h = dt / n; i < n; i++) { s.v += (-k * (s.x - to) - c * s.v) * h; s.x += s.v * h; }
+}
+function spring({ from, to, velocity = 0, damping = 1, response = 0.35, onUpdate, onDone }) {
+  const s = { x: from, v: velocity };
+  let last = 0, id = 0;
+  const tick = now => {
+    springStep(s, to, last ? Math.min(0.05, (now - last) / 1000) : 1 / 60, damping, response);
+    last = now;
+    if (Math.abs(s.x - to) < 0.5 && Math.abs(s.v) < 10) { s.x = to; s.v = 0; id = 0; onUpdate(to); onDone?.(); return; }
+    onUpdate(s.x);
+    id = requestAnimationFrame(tick);
+  };
+  id = requestAnimationFrame(tick);
+  return { stop() { cancelAnimationFrame(id); id = 0; }, get v() { return s.v; }, get running() { return !!id; } };
+}
+// 端より先へ引くと、引くほど重くなる（ぴたっと止めず、これ以上ないことを伝える）
+const rubberband = (over, dim, c = 0.55) => over * dim * c / (dim + c * Math.abs(over));
+// 指を離したときの速さから、止まる位置までの距離を見積もる（スクロールの減速と同じ式）
+const project = (v, rate = 0.998) => v / 1000 * rate / (1 - rate);
+function velocityOf(hist) {   // 最後の 0.1 秒の指の動きから、速さ（px/秒）を出す。止めてから離したら 0
+  const last = hist.at(-1);
+  if (!last || performance.now() - last.t > 100) return 0;
+  const first = hist.find(p => last.t - p.t <= 100);
+  return last.t > first.t ? (last.y - first.y) / (last.t - first.t) * 1000 : 0;
+}
+const buzz = ms => {   // Android だけ震える（iPhone のブラウザは非対応）。まだ一度も触れていないページでは呼ばない
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+  try { navigator.vibrate?.(ms); } catch {}
+};
+document.addEventListener('touchstart', () => {}, { passive: true });   // iPhone で、押した瞬間の :active を効かせる
 
 document.documentElement.lang = 'ja';
 
@@ -583,15 +664,16 @@ function dragStart(e) {
   if (!el) return;
   const cards = [...el.parentNode.children];
   if (cards.length < 2) return;
-  dragStop();
+  dragStop(); settleStop();
   const y = pointY(e), from = cards.indexOf(el);
   drag = { el, cards, from, to: from, y0: y, y, s0: $('v-wallet').scrollTop, on: false, mouse: e.type === 'mousedown',
-    step: cards[1].offsetTop - cards[0].offsetTop };
+    step: cards[1].offsetTop - cards[0].offsetTop, hist: [] };
   if (!drag.mouse) drag.timer = setTimeout(dragOn, 280);
 }
 function dragOn() {
   if (!drag || drag.on) return;
   drag.on = true;
+  buzz(12);   // 持ち上がったことを、Android では振動でも伝える
   drag.el.classList.add('lift');
   drag.el.parentNode.classList.add('sorting');
   dragApply();
@@ -607,6 +689,8 @@ function dragMove(e) {
     return;
   }
   if (e.cancelable) e.preventDefault();
+  drag.hist.push({ y: drag.y, t: performance.now() });
+  if (drag.hist.length > 10) drag.hist.shift();
   dragApply();
 }
 function dragApply() {   // 持ち上げたカードを指に合わせて動かし、通り過ぎたカードを1枚分ずらす
@@ -637,7 +721,35 @@ function dragEnd() {
     state.owned = order.concat(state.owned.filter(id => !order.includes(id)));
     save();
   }
+  // 離した瞬間の見た目の位置を覚えてから並べ直し、そこから新しい場所へばねで収める
+  const was = new Map(d.cards.map(c => [c.dataset.card, c.getBoundingClientRect().top]));
+  const v = velocityOf(d.hist), liftId = d.el.dataset.card;
   renderWallet();
+  buzz(8);
+  if (reduceMotion.matches) return;
+  for (const el of document.querySelectorAll('.stack .card')) {
+    const id = el.dataset.card, dy = (was.get(id) ?? 0) - el.getBoundingClientRect().top;
+    const lifted = id === liftId;
+    if (!lifted && Math.abs(dy) < 1) continue;
+    // 持ち上げていたカードは、指の速さを引き継いで収まり、少しずつ元の大きさ（1.03 → 1）に戻る
+    const cur = { y: dy, s: lifted ? 1030 : 1000 };
+    const paint = () => { el.style.transform = `translateY(${cur.y}px) scale(${cur.s / 1000})`; };
+    let left = lifted ? 2 : 1;
+    const end = () => { if (--left) return; el.style.transform = ''; el.style.transition = ''; el.classList.remove('lift'); };
+    el.style.transition = 'box-shadow .3s ease';   // 位置は毎フレーム JS で決めるので、CSS の補間は切る
+    if (lifted) {
+      el.classList.add('lift');
+      settling.push(spring({ from: 1030, to: 1000, response: 0.3, onUpdate: s => { cur.s = s; paint(); }, onDone: end }));
+    }
+    paint();
+    settling.push(spring({ from: dy, to: 0, velocity: lifted ? v : 0, damping: lifted ? 0.85 : 1, response: 0.32,
+      onUpdate: y => { cur.y = y; paint(); }, onDone: end }));
+  }
+}
+let settling = [];
+function settleStop() {
+  settling.forEach(s => s.stop()); settling = [];
+  document.querySelectorAll('.stack .card').forEach(el => { el.style.transform = ''; el.style.transition = ''; el.classList.remove('lift'); });
 }
 function dragStop() {
   if (!drag) return;
@@ -690,21 +802,107 @@ function renderShops() {
 }
 
 // ---- シート ----
-let lastFocus = null;
+// 位置 sheetY は、開いた位置が 0、閉じた位置がシートの高さ。ばねで動かすので、動いている途中でも
+// つかめるし、開く途中で閉じても、閉じる途中で開き直しても、その場の位置と速さから向きを変える
+let lastFocus = null, sheetY = null, sheetAnim = null;
+const sheet = $('sheet'), scrim = $('scrim');
+const isOpen = () => document.body.classList.contains('open');
+function placeSheet(y) {
+  sheetY = y;
+  sheet.style.transform = `translate(-50%, ${y}px)`;
+  scrim.style.opacity = Math.max(0, Math.min(1, 1 - y / sheet.offsetHeight));
+}
+function sheetTo(open, velocity = 0) {
+  sheetAnim?.stop();
+  const closed = sheet.offsetHeight;
+  const done = () => { sheetAnim = null; if (!open) sheet.classList.remove('shown'); };
+  if (reduceMotion.matches) {   // 動きを減らす設定：すべらせず、その場で薄く出し入れする
+    placeSheet(0);
+    const from = Number(sheet.style.opacity || (open ? 0 : 1)) * 100;
+    sheetAnim = spring({ from, to: open ? 100 : 0, response: 0.25,
+      onUpdate: v => { sheet.style.opacity = v / 100; scrim.style.opacity = v / 100; }, onDone: done });
+    return;
+  }
+  sheet.style.opacity = '';
+  if (sheetY == null || !sheet.classList.contains('shown')) placeSheet(closed);
+  // 指で投げて戻したときだけ少し弾ませる（勢いのない開け閉めは行き過ぎない）
+  sheetAnim = spring({ from: sheetY, to: open ? 0 : closed, velocity, damping: open && velocity < -300 ? 0.8 : 1,
+    response: open ? 0.36 : 0.3, onUpdate: placeSheet, onDone: done });
+}
 function openSheet(title, body, act = '', keepScroll = false) {
-  if (!document.body.classList.contains('open')) lastFocus = document.activeElement;
+  const wasOpen = isOpen();
+  if (!wasOpen) lastFocus = document.activeElement;
   const top = keepScroll ? $('sheetBody').scrollTop : 0;
   $('sheetTitle').textContent = title;
   $('sheetAct').innerHTML = act;
   $('sheetBody').innerHTML = body;
   $('sheetBody').scrollTop = top;
+  if (wasOpen) return;
   document.body.classList.add('open');
+  const v = sheetAnim?.v || 0;   // 閉じる途中なら、その速さを引き継いで戻る
+  sheet.classList.add('shown');
+  sheetTo(true, v);
 }
-function closeSheet() {
+function closeSheet(velocity) {
+  if (!isOpen()) return;
   document.body.classList.remove('open');
+  sheetTo(false, typeof velocity === 'number' ? velocity : sheetAnim?.v || 0);
   lastFocus?.focus?.();
   renderWallet(); renderShops();
 }
+
+// 下へ引いて閉じる。つまみと見出しはいつでも、中身はいちばん上までスクロールしてあるときだけ
+let sd = null;
+function sheetGrab(y, target) {
+  if (!isOpen() || target.closest('input, textarea, select, a')) return;
+  const inBody = !!target.closest('#sheetBody');
+  if (inBody && $('sheetBody').scrollTop > 0) return;
+  sd = { y0: y, inBody, on: false, hist: [{ y, t: performance.now() }] };
+  if (sheetAnim?.running && !reduceMotion.matches) { sheetAnim.stop(); sd.on = true; sd.start = sheetY; }   // 動いている途中でつかんだ
+}
+function sheetDrag(y, e) {
+  if (!sd) return;
+  if (!sd.on) {
+    const dy = y - sd.y0;
+    if (Math.abs(dy) < 10) return;   // 10px 動くまでは、スクロールかどうか決めない
+    if (sd.inBody && (dy < 0 || $('sheetBody').scrollTop > 0)) { sd = null; return; }
+    if (reduceMotion.matches) { sd = null; return; }
+    sd.on = true; sd.y0 = y; sd.start = sheetY || 0;
+  }
+  if (e.cancelable) e.preventDefault();
+  sd.hist.push({ y, t: performance.now() });
+  if (sd.hist.length > 10) sd.hist.shift();
+  const raw = sd.start + y - sd.y0;
+  placeSheet(raw < 0 ? rubberband(raw, 56) : raw);   // 上へは、はみ出させた 64px の中で重くなる
+}
+function sheetRelease() {
+  if (!sd) return;
+  const d = sd; sd = null;
+  if (!d.on) return;
+  clickBlockedUntil = Date.now() + 300;
+  const v = velocityOf(d.hist);
+  // 離した速さで、止まる位置を見積もる。半分より下まで行くなら閉じる
+  if (sheetY + project(v) > sheet.offsetHeight * 0.5) closeSheet(v); else sheetTo(true, v);
+}
+sheet.addEventListener('touchstart', e => { if (e.touches.length === 1) sheetGrab(e.touches[0].clientY, e.target); else sd = null; }, { passive: true });
+sheet.addEventListener('touchmove', e => sheetDrag(e.touches[0].clientY, e), { passive: false });
+sheet.addEventListener('touchend', sheetRelease);
+sheet.addEventListener('touchcancel', sheetRelease);
+sheet.addEventListener('mousedown', e => { if (e.button === 0 && e.target.closest('.grab, .bar') && !e.target.closest('button')) sheetGrab(e.clientY, e.target); });
+document.addEventListener('mousemove', e => { if (sd) sheetDrag(e.clientY, e); });
+document.addEventListener('mouseup', sheetRelease);
+
+// ---- 下に出る知らせ ----
+let toastTimer = 0, undoFn = null;
+function toast(msg, undo) {
+  $('toastMsg').textContent = msg;
+  undoFn = undo || null;
+  document.querySelector('[data-undo]').hidden = !undo;
+  $('toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, undo ? 6000 : 3000);
+}
+function hideToast() { $('toast').classList.remove('on'); undoFn = null; }
 const tag = (text, cond) => `<span class="m ${cond ? 'c' : ''}">${esc(text)}</span>`;
 
 // お店を選んだときの結果
@@ -879,6 +1077,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button, [data-store], label');
   if (!t) return;
   const d = t.dataset;
+  if ('undo' in d) { const f = undoFn; hideToast(); return f?.(); }
   if (d.tab) return setTab(d.tab);
   if (t.id === 'addBtn' || 'add' in d || 'picker' in d) return showPicker();
   if (t.id === 'closeBtn' || 'close' in d) return closeSheet();
@@ -901,11 +1100,15 @@ document.addEventListener('click', e => {
   if (d.cat) { cat = d.cat; editFavs = false; return renderShops(); }
   if (d.store) return showStore(d.store);
   if (d.card) { if (Date.now() > clickBlockedUntil) showCard(d.card); return; }
-  if (d.opt) {
+  if (d.opt) {   // その場で切り替える（スイッチが動いて見えるよう、シートは描き直さない）
     const [cardId, optId] = d.opt.split(':');
-    (state.opts[cardId] ||= {})[optId] = t.getAttribute('aria-checked') !== 'true';
+    const on = t.getAttribute('aria-checked') !== 'true';
+    (state.opts[cardId] ||= {})[optId] = on;
     save();
-    return showCard(cardId, true);
+    t.setAttribute('aria-checked', on);
+    const rt = $('sheetBody').querySelector('.card .rt');
+    if (rt) rt.textContent = usualRate(cardById(cardId));
+    return;
   }
   if (d.pick) {
     const i = state.owned.indexOf(d.pick);
@@ -927,12 +1130,21 @@ document.addEventListener('click', e => {
     return showPicker();
   }
   if (d.imgClear) { delete state.images[d.imgClear]; saveLocal(); dropImage(d.imgClear); return showCard(d.imgClear, true); }
-  if (d.remove) {
-    state.owned = state.owned.filter(x => x !== d.remove);
-    state.custom = state.custom.filter(x => x.id !== d.remove);
-    if (state.images[d.remove]) { delete state.images[d.remove]; dropImage(d.remove); }
-    delete state.opts[d.remove];
-    save(); return closeSheet();
+  if (d.remove) {   // 確認は出さずにすぐ外し、しばらく「元に戻す」を出す
+    const id = d.remove, c = cardById(id);
+    const snap = { at: state.owned.indexOf(id), custom: state.custom.find(x => x.id === id), opt: state.opts[id], img: state.images[id] };
+    state.owned = state.owned.filter(x => x !== id);
+    state.custom = state.custom.filter(x => x.id !== id);
+    if (snap.img) { delete state.images[id]; dropImage(id); }
+    delete state.opts[id];
+    save(); closeSheet();
+    return toast(`${c.name}を外しました`, () => {
+      if (!state.owned.includes(id)) state.owned.splice(Math.max(0, Math.min(snap.at, state.owned.length)), 0, id);
+      if (snap.custom && !state.custom.some(x => x.id === id)) state.custom.push(snap.custom);
+      if (snap.opt) state.opts[id] = snap.opt;
+      if (snap.img) { state.images[id] = snap.img; saveLocal(); pushImage(id); }
+      save(); renderWallet(); renderShops();
+    });
   }
 });
 document.addEventListener('change', e => {
