@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>カードナビ</title>
 <meta name="description" content="手持ちのカードとお店を選ぶだけで、いちばん還元率が高い支払い方がわかります。">
-<meta name="theme-color" content="#040814">
+<meta name="theme-color" content="#121214">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- black-translucent（ステータスバーの裏まで描く）は、ホーム画面から開くと画面の高さが
      ステータスバーの分だけ短くなり、下が空く。黒い帯のステータスバーにして、ページはその下から始める -->
@@ -16,7 +16,7 @@
 <style>
 /* GitHub Pages で公開する、ホーム画面に追加できるウェブアプリ。
    1画面のアプリ：下のタブで「カード一覧」と「お店検索」を切り替え、詳しい内容は下から出るシートに出す。
-   紺がメインの暗い一色のデザインなので、明るいテーマは用意しない */
+   黒に近いグレー（グラファイト）の暗い一色のデザインで、数字と操作だけを青にする。明るいテーマは用意しない */
 :root {
   color-scheme: dark;
   /* 画面の端で、ノッチ・ホームバー・角丸に隠れる幅。確認のときはここを数値で上書きして、iPhoneの形を再現する */
@@ -31,14 +31,17 @@
   --home: max(0px, calc(var(--sa-bottom) - var(--vgap)));
   --gut-l: max(18px, var(--sa-left));
   --gut-r: max(18px, var(--sa-right));
-  --bg: #040814;
-  --text: #eef2ff;
-  --sub: rgba(205, 216, 250, .64);
-  --edge: rgba(160, 188, 255, .2);
-  --line: rgba(160, 188, 255, .13);
-  --accent: #f2c66d;   /* 紺に合わせた金色。いちばんおトクな数字や星に使う */
-  --link: #8fb4ff;
-  --r: 26px;
+  --bg: #121214;
+  --text: #f2f2f5;
+  --sub: rgba(235, 235, 245, .6);
+  --edge: rgba(255, 255, 255, .1);
+  --line: rgba(255, 255, 255, .08);
+  --fill: rgba(255, 255, 255, .08);     /* ボタンやタグの地 */
+  --surface: rgba(255, 255, 255, .05);  /* シートの中の一覧の地（ガラスを重ねない） */
+  --accent: #4a9dff;   /* 青。いちばんおトクな数字、選んでいるもの、操作に使う */
+  --accent-soft: rgba(74, 157, 255, .15);
+  --link: #4a9dff;
+  --r: 22px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
@@ -55,18 +58,14 @@ button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; }
 a { color: var(--link); }
 
-/* 背景：ほぼ黒に近い紺。ガラス越しに青がにじむよう、暗い光の玉を置く */
-.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #0a1634 0%, #050a1a 55%, #03060f 100%); }
-.bg i { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .34; animation: drift 26s ease-in-out infinite alternate; }
-.bg i:nth-child(1) { width: 56vmax; height: 56vmax; left: -22vmax; top: -24vmax; background: #1c46b0; }
-.bg i:nth-child(2) { width: 44vmax; height: 44vmax; right: -20vmax; top: 26vh; background: #27308f; opacity: .28; animation-delay: -9s; }
-.bg i:nth-child(3) { width: 48vmax; height: 48vmax; left: -8vmax; bottom: -30vmax; background: #0d4f86; opacity: .28; animation-delay: -15s; }
-@keyframes drift { to { transform: translate(5vmax, 4vmax) scale(1.1); } }
+/* 背景：黒に近いグレー。上のほうだけ、ほんの少し明るくする（動く光の玉はやめた。ゆっくり動く背景は酔いやすいため） */
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(120% 60% at 50% 0%, #1b1b1f 0%, #121214 60%); }
 /* ホーム画面から開くと、上のステータスバーは端末が塗る帯になり、アプリの背景は描けない。
-   背景の上端を帯の色から紺へ少しずつ変えて、つなぎ目を見せない。
-   帯の色：iOS は黒い帯（実機のスクショで #03030d 前後）。Android の Chrome は theme_color（#040814）で塗る */
-html.home-app { --bar-rgb: 3, 4, 13; }
-html.bars-themed { --bar-rgb: 4, 8, 20; }
+   背景の上端を帯の色から地のグレーへ少しずつ変えて、つなぎ目を見せない。
+   帯の色：iOS は黒い帯（実機のスクショで #03030d 前後）。Android の Chrome は theme_color（#121214）で塗る。
+   すでにホーム画面に入っている Android のアプリは、Chrome が manifest を読み直すまで前の色（#040814）のことがある */
+html.home-app { --bar-rgb: 3, 3, 13; }
+html.bars-themed { --bar-rgb: 18, 18, 20; }
 html.home-app .bg::after {
   content: ""; position: absolute; inset: 0 0 auto; height: 190px; pointer-events: none;
   background: linear-gradient(180deg, rgb(var(--bar-rgb)) 0%, rgba(var(--bar-rgb), .94) 14%, rgba(var(--bar-rgb), .76) 34%, rgba(var(--bar-rgb), .46) 56%, rgba(var(--bar-rgb), .18) 80%, rgba(var(--bar-rgb), 0) 100%);
@@ -85,16 +84,17 @@ html.bars-themed .sheet::after {
   background: linear-gradient(0deg, rgb(var(--bar-rgb)), rgba(var(--bar-rgb), 0));
 }
 /* 動きを減らす設定：動く背景は止め、位置や大きさの変化はなくす。色や透明度が少しずつ変わるのは残す */
-@media (prefers-reduced-motion: reduce) { .bg i { animation: none; } * { transition-property: opacity, background-color, color, border-color !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition-property: opacity, background-color, color, border-color !important; } }
 
-/* Liquid Glass の共通面 */
+/* グレーのすりガラスの共通面。シートの中では、ガラスの上にガラスを重ねず、うすい面にする */
 .glass {
-  background: linear-gradient(135deg, rgba(140,170,255,.15), rgba(110,140,255,.04) 45%, rgba(140,170,255,.09));
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
-  backdrop-filter: blur(26px) saturate(170%);
+  background: rgba(40, 40, 44, .72);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
   border: 1px solid var(--edge);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04), 0 12px 36px rgba(0,0,0,.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 30px rgba(0,0,0,.4);
 }
+.sheet .glass { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-color: rgba(255,255,255,.06); }
 
 .app { height: 100%; position: relative; }
 /* スクロールする枠は画面の幅いっぱいにして、スクロールバーを画面の端に出す。
@@ -132,14 +132,14 @@ button, [data-store] { touch-action: manipulation; }
 .round:active, .pill:active { transform: scale(.96); }
 .round, .pill { transition: transform .15s ease; }
 .row { transition: background-color .3s ease; }
-.row:active { background-color: rgba(160,188,255,.12); transition: none; }
+.row:active { background-color: rgba(255,255,255,.08); transition: none; }
 .chipb, .star, .tabs button { transition: transform .15s ease; }
 .chipb:active, .star:active, .tabs button:active { transform: scale(.92); }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .sync { margin: -8px 4px 14px; font-size: 12px; line-height: 1.6; color: var(--sub); }
 
 /* 以前に追加したホーム画面アプリへのお知らせと、データの引き継ぎ */
-.notice { border-radius: 22px; padding: 14px 16px 16px; margin: -6px 0 16px; border-color: rgba(242,198,109,.45); }
+.notice { border-radius: 22px; padding: 14px 16px 16px; margin: -6px 0 16px; border-color: rgba(74,157,255,.45); }
 .notice b { display: block; font-size: 15px; margin-bottom: 4px; }
 .notice p { margin: 0 0 12px; color: var(--sub); font-size: 13px; line-height: 1.65; }
 .notice .acts { margin-top: 0; }
@@ -151,7 +151,7 @@ button, [data-store] { touch-action: manipulation; }
 .lead { margin: 0 4px 14px; font-size: 14px; line-height: 1.7; color: var(--sub); }
 .code { display: block; width: 100%; height: 92px; border-radius: 16px; padding: 12px 14px; resize: none; outline: 0;
   font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; word-break: break-all;
-  background: rgba(140,170,255,.1); border: 1px solid var(--edge); }
+  background: var(--fill); border: 1px solid var(--edge); }
 .code:focus { border-color: var(--link); }
 .code + .pill, .code + .acts { margin-top: 12px; }
 .err.ok { color: #9fe0b4; }
@@ -159,21 +159,30 @@ button, [data-store] { touch-action: manipulation; }
 /* 端の余白を測るための見えない箱 */
 #saProbe { position: fixed; top: 0; left: 0; width: 0; visibility: hidden; pointer-events: none; padding: var(--sa-top) 0 var(--sa-bottom); }
 
-/* カード。券面の絵は faces.js のSVG、その上にカード名と基本の還元率を重ねる */
+/* カード。券面の絵は faces.js のSVG。Wallet と同じく券面だけを見せ、右上に基本の還元率だけを重ねる。
+   名前は券面に載せない（ロゴの位置の図形と色で見分ける）。スマホ決済（実物のカードがなく、マークが真ん中で
+   重ねると隠れる）と自分で追加したカードだけは、左上にアプリの文字で名前を出す */
 .card {
-  position: relative; display: block; width: 100%; aspect-ratio: 1.586; border-radius: 18px; overflow: hidden; text-align: left;
-  color: var(--ink, #fff); background: #1a2647 center / cover;
-  box-shadow: 0 -8px 22px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.14);
+  position: relative; display: block; width: 100%; aspect-ratio: 1.586; border-radius: 16px; overflow: hidden; text-align: left;
+  color: var(--ink, #fff); background: #2a2a2e center / cover;
+  box-shadow: 0 -1px 0 rgba(255,255,255,.04), 0 -6px 20px rgba(0,0,0,.5);
 }
 .card .face, .sw .face { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.card::after { /* 表面の光沢 */
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 30%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
+.card::before { /* 印刷の細かい粒（JSで作った小さなノイズ画像を敷く） */
+  content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--grain, none); background-size: 128px; opacity: .55; mix-blend-mode: overlay;
 }
-.card .nm { position: absolute; left: 18px; top: 14px; right: 86px; font-weight: 700; font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-.card.lt .nm { text-shadow: 0 1px 0 rgba(255,255,255,.6); }
-.card .rt { position: absolute; right: 14px; top: 11px; font-weight: 800; font-size: 13px; padding: 3px 9px; border-radius: 99px; color: #fff; background: rgba(6,12,30,.62); }
+.card::after { /* 表面の光沢と、縁に当たる光 */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,255,255,.2) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,.06) 58%, rgba(255,255,255,0) 75%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.25);
+}
+.card .nm { display: none; position: absolute; left: 18px; top: 14px; right: 86px; font-weight: 700; font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+.card.named .nm { display: block; }
+.card .rt { position: absolute; right: 9px; top: 8px; z-index: 1; font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 8px; color: #fff;
+  background: rgba(20,20,24,.66); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; }
 .card.photo .nm, .card.photo .rt { display: none; }
+.card.photo::before, .card.photo::after { display: none; }
+.sheet .card .rt { display: none; }   /* カードの画面では、すぐ下に基本の還元率があるので券面には重ねない */
 
 /* Wallet風の重なり。長押しして上下に動かすと並べ替えられる */
 .stack { padding-bottom: 10px; -webkit-user-select: none; user-select: none; }
@@ -182,13 +191,13 @@ button, [data-store] { touch-action: manipulation; }
 .stack .card + .card { margin-top: calc(-63.05% + 62px); }
 .stack.sorting .card { transition: transform .22s cubic-bezier(.2,.8,.2,1); }
 /* 持ち上げたカードと、置いたあと元の場所へ戻るあいだのカード。動きは JS のばねで付ける */
-.stack .card.lift { transition: box-shadow .3s ease; z-index: 30; box-shadow: 0 26px 54px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.3); }
+.stack .card.lift { transition: box-shadow .3s ease; z-index: 30; box-shadow: 0 26px 54px rgba(0,0,0,.75); }
 
 .empty { border-radius: var(--r); padding: 34px 22px; text-align: center; }
 .empty b { display: block; font-size: 18px; margin-bottom: 8px; }
 .empty p { color: var(--sub); font-size: 14px; line-height: 1.7; margin: 0 0 20px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 22px; border-radius: 99px; font-weight: 700; font-size: 15px; }
-.pill.solid { background: #fff; color: #0a1433; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.pill.solid { background: var(--accent); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .pill.sm { height: 34px; padding: 0 14px; font-size: 13px; }
 .pill.danger { color: #ff9d9d; }
 
@@ -199,21 +208,21 @@ button, [data-store] { touch-action: manipulation; }
 .search:focus-within { border-color: var(--link); }
 .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * var(--gut-r)) 18px calc(-1 * var(--gut-l)); padding: 2px var(--gut-r) 2px var(--gut-l); scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chipb { flex: none; height: 38px; padding: 0 15px; border-radius: 99px; font-size: 14px; font-weight: 600; background: rgba(140,170,255,.1); border: 1px solid var(--line); white-space: nowrap; }
-.chipb.on { background: #fff; color: #0a1433; border-color: #fff; }
+.chipb { flex: none; height: 38px; padding: 0 15px; border-radius: 99px; font-size: 14px; font-weight: 600; background: var(--fill); border: 1px solid var(--line); white-space: nowrap; }
+.chipb.on { background: #f2f2f5; color: #121214; border-color: #f2f2f5; }
 .sec { display: flex; align-items: center; justify-content: space-between; margin: 20px 6px 10px; font-size: 13px; font-weight: 700; color: var(--sub); }
 .sec button { color: var(--link); font-weight: 700; font-size: 14px; padding: 6px; margin: -6px; }
 .list { border-radius: var(--r); overflow: hidden; }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 9px 14px; text-align: left; }
 .row + .row { border-top: 1px solid var(--line); }
-.ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; background: rgba(140,170,255,.14); flex: none; }
+.ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--fill); flex: none; }
 .row .t { flex: 1; min-width: 0; }
 .row .t b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .t span { font-size: 12px; color: var(--sub); }
 .row .best { font-weight: 800; font-size: 16px; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.star { width: 40px; height: 40px; font-size: 21px; color: rgba(190,205,255,.35); flex: none; }
+.star { width: 40px; height: 40px; font-size: 21px; color: rgba(235,235,245,.3); flex: none; }
 .star.on { color: var(--accent); }
-.mv { width: 38px; height: 38px; border-radius: 12px; background: rgba(140,170,255,.14); font-size: 15px; flex: none; }
+.mv { width: 38px; height: 38px; border-radius: 12px; background: var(--fill); font-size: 15px; flex: none; }
 .mv:disabled { opacity: .25; }
 .none { color: var(--sub); text-align: center; padding: 28px 10px; font-size: 14px; }
 .foot, .fn { color: var(--sub); font-size: 12px; line-height: 1.7; margin: 22px 6px 0; }
@@ -223,21 +232,21 @@ button, [data-store] { touch-action: manipulation; }
 .tabs {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, calc(var(--home) - 4px));
   display: grid; grid-template-columns: 1fr 1fr; width: min(300px, calc(100% - 60px)); height: 64px; padding: 5px; border-radius: 99px; z-index: 5;
-  background: linear-gradient(135deg, rgba(60,84,160,.5), rgba(18,30,72,.55));
+  background: rgba(44, 44, 48, .82);
 }
-.tabs::before { /* 選択中のタブを示すガラスの粒 */
+.tabs::before { /* 選択中のタブを示す粒 */
   content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 99px;
-  background: rgba(170,195,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 10px rgba(0,0,0,.3);
+  background: rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
   transition: transform .32s cubic-bezier(.25,1,.35,1);   /* タップで動くだけなので、行き過ぎて戻る動きは付けない */
 }
 .tabs[data-tab="shops"]::before { transform: translateX(100%); }
 .tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--sub); }
-.tabs button.on { color: #fff; }
+.tabs button.on { color: var(--accent); }
 .tabs svg { width: 24px; height: 24px; }
 
 /* 下から出るシート */
 /* シートの位置と幕の濃さは JS のばねで動かす（指で下げて閉じられる。動いている途中でもつかめる） */
-.scrim { position: fixed; inset: 0; background: rgba(1,3,10,.62); opacity: 0; pointer-events: none; z-index: 10; }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; z-index: 10; }
 body.open .scrim { pointer-events: auto; }
 .sheet {
   /* 上へ引っぱったときに下があかないよう、画面の下に 64px はみ出させておく */
@@ -245,26 +254,34 @@ body.open .scrim { pointer-events: auto; }
   position: fixed; left: 50%; bottom: calc(-1 * var(--sheet-under)); padding-bottom: var(--sheet-under);
   width: 100%; max-height: calc(90% + var(--sheet-under)); z-index: 11; display: flex; flex-direction: column;
   transform: translate(-50%, 105%); visibility: hidden;
-  border-radius: 32px 32px 0 0; border-bottom: 0; background: linear-gradient(160deg, rgba(24,38,88,.86), rgba(7,12,32,.92));
+  border-radius: 30px 30px 0 0; border-bottom: 0; background: rgba(28, 28, 32, .94);
 }
 .sheet.shown { visibility: visible; }
-.sheet .grab { position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 99px; background: rgba(200,215,255,.3); }
+.sheet .grab { position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 99px; background: rgba(255,255,255,.22); }
 /* スマホでは画面の幅いっぱいに出し（スクロールバーが画面の端に来る）、中身は一覧と同じ幅480pxの列に収める。
    広い画面では幅480pxのシートを真ん中に出す */
 @media (min-width: 640px) { .sheet { width: 480px; } }
 .sheet .bar { flex: none; display: flex; align-items: center; gap: 10px; padding-block: 18px 10px;
   padding-left: max(22px, var(--sa-left), calc(50% - 218px)); padding-right: max(16px, var(--sa-right), calc(50% - 224px)); }
 .sheet .bar h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 800; min-width: 0; }
-.sheet .bar .round { width: 36px; height: 36px; font-size: 18px; background: rgba(140,170,255,.16); }
+.sheet .bar .round { width: 32px; height: 32px; font-size: 15px; font-weight: 700; color: var(--sub); background: var(--fill); }
+/* データの時点を示す一行（お店の結果・カードの画面の上） */
+.asof { display: flex; align-items: baseline; gap: 8px; word-break: auto-phrase; margin: -2px 4px 12px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+.asof::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); transform: translateY(-1px); }
+.asof a { color: var(--link); }
+/* お店タブの見出しの下に出す、データの時点の印 */
+.head p.stamp { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: var(--accent-soft); color: #8fc1ff; }
+.stamp::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .sheet .body { overflow-y: auto; overscroll-behavior: contain; padding-block: 4px calc(var(--home) + 26px);
   padding-left: max(var(--gut-l), calc(50% - 222px)); padding-right: max(var(--gut-r), calc(50% - 222px)); }
 
 /* お店ごとの結果 */
-.hero { border-radius: var(--r); padding: 16px; margin-bottom: 14px; background: linear-gradient(135deg, rgba(242,198,109,.2), rgba(140,170,255,.07)); border: 1px solid rgba(242,198,109,.5); }
+.hero { border-radius: var(--r); padding: 16px; margin-bottom: 14px; background: var(--surface); border: 1px solid rgba(74,157,255,.3); }
 .hero .lab { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: .06em; }
 .hero .main { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
-.hero .card { width: 112px; flex: none; border-radius: 9px; box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+.hero .card { width: 112px; flex: none; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.5); }
 .hero .card .nm, .hero .card .rt { display: none; }
+.hero .big { color: var(--accent); }
 .hero .nm2 { flex: 1; min-width: 0; font-weight: 700; font-size: 16px; line-height: 1.35; }
 .hero .nm2 small { display: block; font-weight: 600; font-size: 12px; color: var(--sub); margin-top: 3px; }
 .hero .big { font-size: 38px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -274,12 +291,13 @@ body.open .scrim { pointer-events: auto; }
 .rk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .rk + .rk { border-top: 1px solid var(--line); }
 .rk .no { width: 22px; text-align: center; font-weight: 800; color: var(--sub); flex: none; }
-.sw { position: relative; display: block; width: 46px; aspect-ratio: 1.586; border-radius: 5px; overflow: hidden; background: #1a2647 center / cover; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); flex: none; }
+.sw { position: relative; display: block; width: 46px; aspect-ratio: 1.586; border-radius: 4px; overflow: hidden; background: #2a2a2e center / cover; box-shadow: 0 1px 3px rgba(0,0,0,.4); flex: none; }
+.sw::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2); background: linear-gradient(125deg, rgba(255,255,255,.18), rgba(255,255,255,0) 35%); }
 .rk .t { flex: 1; min-width: 0; }
 .rk .t b { display: block; font-size: 15px; font-weight: 600; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-.m { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: rgba(160,188,255,.17); white-space: nowrap; }
-.m.c { background: rgba(242,198,109,.17); color: var(--accent); }
+.m { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--fill); color: rgba(235,235,245,.78); white-space: nowrap; }
+.m.c { background: var(--accent-soft); color: #8fc1ff; }
 .pc { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rk.off { opacity: .55; }
 
@@ -294,16 +312,16 @@ body.open .scrim { pointer-events: auto; }
 .tg { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; }
 .tg + .tg { border-top: 1px solid var(--line); }
 .tg span { flex: 1; font-size: 14px; line-height: 1.5; }
-.tg i { width: 46px; height: 28px; border-radius: 99px; background: rgba(160,188,255,.22); position: relative; flex: none; transition: background .2s; }
+.tg i { width: 46px; height: 28px; border-radius: 99px; background: rgba(120,120,128,.36); position: relative; flex: none; transition: background .2s; }
 .tg i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .28s cubic-bezier(.3,.8,.3,1); }
 .tg[aria-checked="true"] i { background: var(--accent); }
 .tg[aria-checked="true"] i::after { transform: translateX(18px); }
 
-.pick .tick { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(190,205,255,.4); display: grid; place-items: center; font-size: 15px; flex: none; color: transparent;
+.pick .tick { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(235,235,245,.3); display: grid; place-items: center; font-size: 15px; flex: none; color: transparent;
   transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
-.pick.on .tick { background: var(--accent); border-color: var(--accent); color: #2a1c00; font-weight: 900; }
+.pick.on .tick { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 900; }
 .form label { display: block; font-size: 13px; font-weight: 700; color: var(--sub); margin: 16px 4px 8px; }
-.form input[type=text], .form input[type=number], .inp { width: 100%; height: 50px; border-radius: 16px; padding: 0 16px; font-size: 16px; background: rgba(140,170,255,.1); border: 1px solid var(--edge); outline: 0; }
+.form input[type=text], .form input[type=number], .inp { width: 100%; height: 50px; border-radius: 16px; padding: 0 16px; font-size: 16px; background: var(--fill); border: 1px solid var(--edge); outline: 0; }
 .form input:focus, .inp:focus { border-color: var(--link); }
 .cols { display: flex; gap: 10px; flex-wrap: wrap; }
 .cols button { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--c1), var(--c2)); border: 3px solid transparent; }
@@ -315,7 +333,7 @@ body.open .scrim { pointer-events: auto; }
 .toast {
   position: fixed; left: 50%; bottom: calc(max(14px, var(--home) - 4px) + 76px); z-index: 9;
   display: flex; align-items: center; gap: 4px; max-width: calc(100% - 32px); padding: 6px 6px 6px 18px; border-radius: 99px;
-  background: rgba(16,26,60,.9); font-size: 14px; font-weight: 600;
+  background: rgba(50,50,55,.94); font-size: 14px; font-weight: 600;
   opacity: 0; transform: translate(-50%, 12px); pointer-events: none; visibility: hidden;
   transition: opacity .25s ease, transform .3s cubic-bezier(.25,1,.35,1), visibility 0s linear .3s;
 }
@@ -324,27 +342,27 @@ body.open .scrim { pointer-events: auto; }
 .toast .link { flex: none; }
 @media (min-width: 720px) and (min-height: 500px) { .toast { bottom: calc(20px + var(--home)); } }
 
-/* 透明を減らす設定：ガラスをやめて、すりガラスなしの紺の面にする */
+/* 透明を減らす設定：すりガラスをやめて、透けないグレーの面にする */
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .toast { background: #14204a; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .tabs { background: #18265a; }
-  .sheet { background: #0c1533; }
-  .scrim { background: rgba(1,3,10,.8); }
-  .bg i { display: none; }
+  .glass, .toast, .card .rt { background: #26262a; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tabs { background: #2c2c30; }
+  .sheet { background: #1c1c20; }
+  .sheet .glass { background: #232327; }
+  .scrim { background: rgba(0,0,0,.75); }
 }
 /* コントラストを上げる設定：線と小さい文字をはっきりさせる */
 @media (prefers-contrast: more) {
-  :root { --edge: rgba(210,222,255,.6); --line: rgba(210,222,255,.36); --sub: rgba(230,236,255,.88); }
+  :root { --edge: rgba(255,255,255,.5); --line: rgba(255,255,255,.3); --sub: rgba(235,235,245,.85); }
 }
 </style>
 </head>
 <body>
 <!-- ICチップの色。どのカードの絵からも参照する -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-  <linearGradient id="chipG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e4a8"/><stop offset="1" stop-color="#b98a2c"/></linearGradient>
-  <linearGradient id="chipS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="1" stop-color="#a4a9b1"/></linearGradient>
+  <linearGradient id="chipG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1dfa6"/><stop offset=".45" stop-color="#c9a44f"/><stop offset=".7" stop-color="#ead08a"/><stop offset="1" stop-color="#a98336"/></linearGradient>
+  <linearGradient id="chipS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".45" stop-color="#a7abb2"/><stop offset=".7" stop-color="#e3e5e8"/><stop offset="1" stop-color="#8d929a"/></linearGradient>
 </defs></svg>
-<div class="bg"><i></i><i></i><i></i></div>
+<div class="bg"></div>
 
 <div class="app">
   <main class="view on" id="v-wallet">
@@ -363,7 +381,7 @@ body.open .scrim { pointer-events: auto; }
   </main>
 
   <main class="view" id="v-shops">
-    <div class="head"><div><h1>お店</h1><p id="shopSub"></p></div></div>
+    <div class="head"><div><h1>お店</h1><p id="shopSub" class="stamp"></p></div></div>
     <label class="search glass">
       <span aria-hidden="true">🔍</span>
       <input id="q" type="search" placeholder="お店の名前で検索" autocomplete="off" enterkeyhint="search" aria-label="お店の名前で検索">
@@ -405,6 +423,19 @@ const pct = n => String(Math.round(n * 100) / 100);
 const jpDate = iso => { const [y, m, d] = iso.split('-').map(Number); return `${y}年${m}月${d}日`; };
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 let clock = () => new Date();   // 日付や時間帯で変わる還元率の判定に使う「いま」
+const ago = iso => {   // データを確かめた日が、今日から何日前か
+  const [y, m, d] = iso.split('-').map(Number), t = clock();
+  const n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(y, m - 1, d)) / 864e5);
+  return n <= 0 ? '今日' : n === 1 ? '昨日' : `${n}日前`;
+};
+// 券面に敷く印刷の細かい粒。128px のノイズ画像を一度だけ作って、CSS の --grain に入れる
+try {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'), im = g.createImageData(128, 128);
+  for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.random() * 255 | 0; im.data[i + 3] = 26; }
+  g.putImageData(im, 0, 0);
+  document.documentElement.style.setProperty('--grain', `url(${cv.toDataURL()})`);
+} catch {}
 
 // ---- 動き：Apple の「Designing Fluid Interfaces」の考え方 ----
 // ばねは damping（1 で行き過ぎなし、小さいほど弾む）と response（目標に近づく速さ、秒）で決める。
@@ -632,7 +663,7 @@ function faceSVG(f) {   // 同じ絵を何枚も描くので、グラデーシ�
 }
 function cardHTML(card, tag = 'div', attrs = '') {
   const f = faceOf(card), img = state.images[card.id];
-  return `<${tag} class="card ${f.d ? 'lt' : ''} ${img ? 'photo' : ''}" style="--ink:${f.ink};${img ? `background-image:url(${img})` : ''}" ${attrs} aria-label="${esc(card.name)}">
+  return `<${tag} class="card ${f.d ? 'lt' : ''} ${img ? 'photo' : ''} ${card.custom || card.kind === 'pay' ? 'named' : ''}" style="--ink:${f.ink};${img ? `background-image:url(${img})` : ''}" ${attrs} aria-label="${esc(card.name)}">
     ${img ? '' : faceSVG(f)}<span class="nm">${esc(card.name)}</span><span class="rt">${usualRate(card)}</span></${tag}>`;
 }
 function swatch(card, w = 46) {
@@ -780,7 +811,7 @@ function storeRow(s, i, n) {
     <button class="star ${fav ? 'on' : ''}" data-fav="${s.id}" aria-label="${fav ? 'お気に入りから外す' : 'お気に入りに追加'}" aria-pressed="${fav}">${fav ? '★' : '☆'}</button></div>`;
 }
 function renderShops() {
-  $('shopSub').textContent = `還元率データ：${jpDate(DATA_UPDATED)}更新`;
+  $('shopSub').textContent = `${jpDate(DATA_UPDATED)}時点のデータ（${ago(DATA_UPDATED)}）`;
   $('cats').innerHTML = [{ id: 'all', name: 'すべて', icon: '' }].concat(CATEGORIES)
     .map(c => `<button class="chipb ${cat === c.id ? 'on' : ''}" data-cat="${c.id}">${c.icon} ${c.name}</button>`).join('');
   const q = kana($('q').value.trim());
@@ -914,7 +945,7 @@ function showStore(id) {
       <button class="pill solid" data-add>＋ カードを選ぶ</button></div>`);
   }
   const ranked = rows.filter(r => r.best), unsure = rows.filter(r => !r.best && r.opts.length), unusable = rows.filter(r => !r.opts.length);
-  let html = '';
+  let html = `<p class="asof">${jpDate(DATA_UPDATED)}時点の還元率（${ago(DATA_UPDATED)}に各社の公式サイトで確認）</p>`;
   if (ranked.length) {
     const { card, best: o } = ranked[0];
     html += `<div class="hero"><div class="lab">ここで使う1枚</div><div class="main">${cardHTML(card)}
@@ -943,7 +974,7 @@ function showStore(id) {
     html += `<div class="sec"><span>このお店では対象外</span></div><div class="list glass">${unusable.map(({ card }) =>
       `<div class="rk off"><span class="no">–</span>${swatch(card)}<span class="t"><b>${esc(card.name)}</b></span></div>`).join('')}</div>`;
   }
-  html += `<p class="foot">還元率データの更新日：${jpDate(DATA_UPDATED)}。日付や時間帯で変わる特典は、いまの時刻で計算しています。</p>`;
+  html += `<p class="foot">日付や時間帯で変わる特典は、いまの時刻で計算しています。改定やキャンペーンで変わるため、正確な内容は各社の公式サイトでご確認ください。</p>`;
   const fav = state.favs.includes(id);
   openSheet(s.name, html, `<button class="star ${fav ? 'on' : ''}" data-fav="${id}" data-in-sheet aria-label="お気に入り" aria-pressed="${fav}">${fav ? '★' : '☆'}</button>`);
 }
@@ -991,6 +1022,7 @@ function showCard(id, keepScroll) {
   const line = (name, r, note) => `<div class="ln"><div class="l">${name ? `<b>${esc(name)}</b>` : ''}<div class="tags">${tags(r)}</div>${note ? `<div class="note">${esc(note)}</div>` : ''}</div><span class="pc">${rateText(r)}</span></div>`;
 
   let html = cardHTML(c);
+  if (c.checked) html += `<p class="asof" style="margin-top:12px">${jpDate(c.checked)}時点の内容・${ago(c.checked)}に公式サイトで確認${c.src ? `　<a href="${esc(c.src)}" target="_blank" rel="noopener">公式サイト</a>` : ''}</p>`;
   if (c.opts) {
     html += `<div class="sec"><span>あなたの条件</span></div><div class="list glass">${c.opts.map(o =>
       `<button class="tg" role="switch" aria-checked="${optOn(c, o.id)}" data-opt="${esc(c.id)}:${o.id}"><span>${esc(o.label)}</span><i></i></button>`).join('')}</div>
