@@ -1,9 +1,12 @@
 // アプリのファイルを端末に保存し、通信がなくても開けるようにする。
 // 開くときは保存済みのものをすぐ表示し、裏で新しい版を取りに行く（次に開いたときに反映）。
-const CACHE = 'card-navi-v12';
+const CACHE = 'card-navi-v13';
+// 保存場所は taa28d.github.io のほかのアプリと共有なので、消してよいのはこの名前で始まるものだけ
+const PREFIX = 'card-navi-';
 const FILES = [
   './',
   './index.html',
+  './app.js',
   './data.js',
   './faces.js',
   './manifest.webmanifest',
@@ -16,7 +19,7 @@ const FILES = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(FILES))
+      .then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -24,7 +27,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(names => Promise.all(names.filter(name => name !== CACHE).map(name => caches.delete(name))))
+      .then(names => Promise.all(names.filter(name => name.startsWith(PREFIX) && name !== CACHE).map(name => caches.delete(name))))
       .then(() => self.clients.claim()),
   );
 });
